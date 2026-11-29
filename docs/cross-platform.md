@@ -62,7 +62,7 @@ bash to run them, and the host does not want what they install.
 | 15-install-python | shared | pyenv from the Brewfile, or `~/.pyenv` on Linux. |
 | 20-install-mas-apps | Mac-only | Mac App Store. |
 | 20-install-zsh-framework | shared | `git clone` only. |
-| 25-install-awscli | shared | AWS's installer handles Linux; needs `unzip`. |
+| 25-install-awscli | shared | AWS's installer handles Linux; needs `unzip`. Windows gets the CLI from `winget.json` instead. |
 | 26-configure-aws-sso | shared | Runs `aws-sso-setup`. |
 | 26-install-sdkman | shared | SDKMAN supports Linux; needs `zip` and `unzip`. |
 | 27-install-nx-tether | Mac-only | `.dmg` and `installer`. |
@@ -81,8 +81,8 @@ The WhisperX recorder and `~/.config/whisperx` are Mac-only too.
 
 ## Windows host
 
-Windows gets `.gitconfig`, `.gitconfig-akka`, `.editorconfig` and the four
-`.ps1` scripts; `.chezmoiignore` is an allowlist there, so anything added
+Windows gets `.gitconfig`, `.gitconfig-akka`, `.editorconfig`, the `.aws/config`
+seed and the four `.ps1` scripts; `.chezmoiignore` is an allowlist there, so anything added
 later stays off Windows unless named. Windows Terminal
 rewrites its `settings.json` itself, so the file is not a chezmoi target; the
 script merges a fragment into it instead. chezmoi needs `.chezmoi.toml.tmpl`

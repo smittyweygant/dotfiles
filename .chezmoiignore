@@ -47,12 +47,14 @@ APPLICATIONS.md
 
 {{- if eq .chezmoi.os "windows" }}
 
-# The Windows host is thin: git config, editorconfig, the winget list and
-# Windows Terminal. Everything POSIX lives in WSL, which applies the Linux
-# layer on its own. An allowlist, so a file added for the Mac or Linux later
-# stays off Windows unless it is named here. No bash here either, so no .sh
-# script runs, shared or not.
+# The Windows host is thin: git config, editorconfig, the winget list,
+# Windows Terminal and the AWS CLI's default region. Everything POSIX lives in
+# WSL, which applies the Linux layer on its own. An allowlist, so a file added
+# for the Mac or Linux later stays off Windows unless it is named here. No
+# bash here either, so no .sh script runs, shared or not.
 *
+!.aws
+!.aws/config
 !.editorconfig
 !.gitconfig
 !.gitconfig-akka
