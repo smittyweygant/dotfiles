@@ -74,7 +74,7 @@ Ubuntu 24.04, on a dev box or in WSL2. Needs `sudo`.
 
 ## Windows setup
 
-The Windows host stays thin: git, the winget list and Windows Terminal. Development happens in WSL2, which follows the Linux steps above on its own. Run these in PowerShell.
+The Windows host stays thin: git, the winget list, Windows Terminal and the AWS CLI. Development happens in WSL2, which follows the Linux steps above on its own. Run these in PowerShell.
 
 1. **Install 1Password**, sign in, and turn on the SSH agent (Settings → Developer). This one agent serves Windows and WSL; nothing else on the host needs 1Password.
    ```powershell
@@ -85,8 +85,8 @@ The Windows host stays thin: git, the winget list and Windows Terminal. Developm
    winget install Git.Git twpayne.chezmoi
    chezmoi init --apply smittyweygant
    ```
-   This writes `~/.gitconfig`, `~/.gitconfig-akka` and `~/.editorconfig`, imports `winget.json` (packages already present are skipped), merges `init/windows-terminal.json` into Windows Terminal's settings, turns on the repo's git hooks for the clone, and installs WSL with Ubuntu 24.04 if it is missing (step 4). Nothing POSIX lands here; `chezmoi managed` lists exactly what does.
-3. **Per-machine files:** `~/.gitconfig.local` as on the Mac, and the Windows `~/.ssh/config`. chezmoi does not manage the latter. It holds every `Host` alias, `github-akka` included, each with an `IdentityFile` pointing at a `.pub` stub, and both Windows git and WSL git read it (Linux step 4). Windows git uses the system `ssh.exe` (`core.sshCommand` in the tracked `.gitconfig`) because the copy bundled with Git for Windows cannot reach 1Password's agent pipe. That is the **OpenSSH Client** optional feature; if `Get-Command ssh` finds nothing, add it with `Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0`.
+   This writes `~/.gitconfig`, `~/.gitconfig-akka` and `~/.editorconfig`, seeds `~/.aws/config` with the default region, imports `winget.json` (packages already present are skipped; the AWS CLI comes from here rather than the shared installer script), merges `init/windows-terminal.json` into Windows Terminal's settings, turns on the repo's git hooks for the clone, and installs WSL with Ubuntu 24.04 if it is missing (step 4). Nothing POSIX lands here; `chezmoi managed` lists exactly what does.
+3. **Per-machine files:** `~/.gitconfig.local` as on the Mac, the Windows `~/.ssh/config`, and the AWS SSO profiles in the Windows `~/.aws/config` (`aws-sso-setup` is bash, so paste the profile block from the WSL copy or run `aws configure sso`). chezmoi does not manage the SSH config. It holds every `Host` alias, `github-akka` included, each with an `IdentityFile` pointing at a `.pub` stub, and both Windows git and WSL git read it (Linux step 4). Windows git uses the system `ssh.exe` (`core.sshCommand` in the tracked `.gitconfig`) because the copy bundled with Git for Windows cannot reach 1Password's agent pipe. That is the **OpenSSH Client** optional feature; if `Get-Command ssh` finds nothing, add it with `Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0`.
 4. **WSL.** The apply in step 2 also runs `wsl --install -d Ubuntu-24.04` when no distro exists (expect a UAC prompt, and reboot if Windows asks). Open Ubuntu once to create the Linux user, then follow the [Linux and WSL2 setup](#linux-and-wsl2-setup) inside it. Open Windows Terminal once so it discovers the distro, then run `chezmoi apply` again on the Windows side: the Terminal script makes Ubuntu the default profile, as long as the default is still Terminal's own (a default you picked in the UI is left alone).
 5. **Verify:** `chezmoi diff` (only the Terminal script, which runs on every apply), `chezmoi managed` (no Mac or Linux files), `ssh -T git@github.com`, and a new Windows Terminal window opens in Ubuntu.
 
