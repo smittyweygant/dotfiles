@@ -76,10 +76,10 @@ brew "telnet"
 brew "wget"
 # JavaScript package manager
 brew "yarn"
-# Tracks most-used directories to make cd smarter
-brew "z"
 # General-purpose lossless data-compression library
 brew "zlib"
+# Tracks most-used directories to make cd smarter
+brew "zoxide"
 # Fish shell like syntax highlighting for zsh
 brew "zsh-syntax-highlighting"
 # Akka :: Command Line Interface

@@ -13,6 +13,7 @@ bat
 eza
 jq
 ripgrep
+zoxide
 locales
 python3
 

@@ -104,6 +104,15 @@ for _fzf_file in \
 done
 unset _fzf_file
 
+# Directory jumping: `z <partial>` goes to the best-matching directory you have
+# visited before; a bare path with no `cd` also works. `~dev` is a zsh named
+# directory (`cd ~dev/<Tab>`). Named directories for employer paths live in
+# ~/.zshrc.local, which this repo does not track.
+setopt AUTO_CD
+hash -d dev=~/development
+command -v zoxide > /dev/null && eval "$(zoxide init zsh)"
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
 # Reset iTerm2's key-encoding state after every ssh session. A remote app
 # (e.g. Neovim) can push the terminal into the Kitty keyboard protocol and
 # never get to pop it back out if the connection drops uncleanly (laptop
