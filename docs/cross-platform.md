@@ -63,7 +63,7 @@ bash to run them, and the host does not want what they install.
 | 20-install-mas-apps | Mac-only | Mac App Store. |
 | 20-install-zsh-framework | shared | `git clone` only. |
 | 25-install-awscli | shared | AWS's installer handles Linux; needs `unzip`. Windows gets the CLI from `winget.json` instead. |
-| 26-configure-aws-sso | shared | Runs `aws-sso-setup`. |
+| 26-configure-aws-sso | shared | Runs `aws-sso-setup`. On Windows, run `init/aws-sso/aws-sso-setup.ps1` by hand. |
 | 26-install-sdkman | shared | SDKMAN supports Linux; needs `zip` and `unzip`. |
 | 27-install-nx-tether | Mac-only | `.dmg` and `installer`. |
 | 30-import-app-settings | Mac-only | iTerm and Dropbox under `/Applications`. |
