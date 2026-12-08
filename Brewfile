@@ -128,6 +128,8 @@ cask "onedrive"
 cask "google-chrome"
 cask "microsoft-office"
 cask "microsoft-teams"
+# Microsoft remote desktop client (formerly Microsoft Remote Desktop)
+cask "windows-app"
 cask "slack"
 cask "zoom"
 vscode "anthropic.claude-code"
