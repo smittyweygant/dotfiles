@@ -27,7 +27,7 @@
     {
       "Sid": "NoSecretsFromParameterStore",
       "Effect": "Deny",
-      "Action": ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"],
+      "Action": ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory"],
       "Resource": "arn:aws:ssm:*:*:parameter/finances/*"
     },
     {
@@ -46,6 +46,12 @@
       "Sid": "NoInteractiveShellOnHosts",
       "Effect": "Deny",
       "Action": ["ssm:StartSession"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoParameterPathReads",
+      "Effect": "Deny",
+      "Action": ["ssm:GetParametersByPath"],
       "Resource": "*"
     },
     {

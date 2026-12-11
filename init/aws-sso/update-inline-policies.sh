@@ -7,6 +7,7 @@
 #   AWS_PROFILE=admin ./update-inline-policies.sh
 # Values come from ~/.config/aws-sso/env (see aws-sso-setup).
 set -euo pipefail
+cd "$(dirname "$0")"
 
 . "$HOME/.config/aws-sso/env"
 I=$AWS_SSO_INSTANCE_ARN
@@ -26,10 +27,24 @@ for name in ClaudeDev ClaudeElevated; do
   arn=$(ps_arn "$name")
   $A sso-admin put-inline-policy-to-permission-set --instance-arn "$I" \
     --permission-set-arn "$arn" --inline-policy "file://$name-inline-policy.json"
-  # A permission set with no assignment has nothing to provision; the policy
+  # A permission set with no account has nothing to provision; the policy
   # applies when it is next assigned.
-  $A sso-admin provision-permission-set --instance-arn "$I" --permission-set-arn "$arn" \
-    --target-type ALL_PROVISIONED_ACCOUNTS --query 'PermissionSetProvisioningStatus.Status' --output text \
-    || echo "$name: nothing provisioned (unassigned)"
-  echo "updated $name"
+  accounts=$($A sso-admin list-accounts-for-provisioned-permission-set --instance-arn "$I" \
+    --permission-set-arn "$arn" --query 'length(AccountIds)' --output text)
+  if [ "$accounts" = 0 ]; then
+    echo "updated $name (not provisioned to any account; applies at next assignment)"
+    continue
+  fi
+  req=$($A sso-admin provision-permission-set --instance-arn "$I" --permission-set-arn "$arn" \
+    --target-type ALL_PROVISIONED_ACCOUNTS --query 'PermissionSetProvisioningStatus.RequestId' --output text)
+  # Provisioning is asynchronous; the change is live only once it succeeds.
+  while :; do
+    read -r status reason < <($A sso-admin describe-permission-set-provisioning-status --instance-arn "$I" \
+      --provision-permission-set-request-id "$req" \
+      --query 'PermissionSetProvisioningStatus.[Status,FailureReason]' --output text)
+    [ "$status" = IN_PROGRESS ] || break
+    sleep 2
+  done
+  [ "$status" = SUCCEEDED ] || { echo "$name: provisioning $status: $reason" >&2; exit 1; }
+  echo "updated $name (provisioned)"
 done
