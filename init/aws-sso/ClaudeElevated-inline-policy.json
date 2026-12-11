@@ -4,30 +4,19 @@
     {
       "Sid": "ProjectInfrastructure",
       "Effect": "Allow",
-      "Action": [
-        "ec2:*",
-        "ecr:*",
-        "ssm:*",
-        "route53:*"
-      ],
+      "Action": ["ec2:*", "ecr:*", "ssm:*", "route53:*"],
       "Resource": "*"
     },
     {
       "Sid": "FinancesBucketList",
       "Effect": "Allow",
-      "Action": [
-        "s3:ListBucket",
-        "s3:GetBucketLocation"
-      ],
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
       "Resource": "arn:aws:s3:::finances-deploy-${aws:PrincipalAccount}"
     },
     {
       "Sid": "FinancesBucketObjects",
       "Effect": "Allow",
-      "Action": [
-        "s3:GetObject",
-        "s3:PutObject"
-      ],
+      "Action": ["s3:GetObject", "s3:PutObject"],
       "Resource": [
         "arn:aws:s3:::finances-deploy-${aws:PrincipalAccount}/releases/*",
         "arn:aws:s3:::finances-deploy-${aws:PrincipalAccount}/backups/*",
@@ -38,11 +27,7 @@
     {
       "Sid": "NoSecretsFromParameterStore",
       "Effect": "Deny",
-      "Action": [
-        "ssm:GetParameter",
-        "ssm:GetParameters",
-        "ssm:GetParametersByPath"
-      ],
+      "Action": ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"],
       "Resource": "arn:aws:ssm:*:*:parameter/finances/*"
     },
     {
@@ -60,28 +45,19 @@
     {
       "Sid": "NoInteractiveShellOnHosts",
       "Effect": "Deny",
-      "Action": [
-        "ssm:StartSession"
-      ],
+      "Action": ["ssm:StartSession"],
       "Resource": "*"
     },
     {
       "Sid": "NoInfraSecuritySecrets",
       "Effect": "Deny",
-      "Action": "ssm:*",
+      "Action": ["ssm:*"],
       "Resource": "arn:aws:ssm:*:*:parameter/infra-security/*"
     },
     {
       "Sid": "NoChangingInfraSecurity",
       "Effect": "Deny",
-      "Action": [
-        "lambda:*",
-        "iam:*",
-        "scheduler:*",
-        "dynamodb:*",
-        "logs:*",
-        "s3:*"
-      ],
+      "Action": ["lambda:*", "iam:*", "scheduler:*", "dynamodb:*", "logs:*", "s3:*"],
       "Resource": [
         "arn:aws:lambda:*:*:function:infra-security-*",
         "arn:aws:iam::*:role/infra-security-*",
@@ -96,12 +72,7 @@
     {
       "Sid": "NoIdentityCenter",
       "Effect": "Deny",
-      "Action": [
-        "sso:*",
-        "sso-directory:*",
-        "identitystore:*",
-        "identitystore-auth:*"
-      ],
+      "Action": ["sso:*", "sso-directory:*", "identitystore:*", "identitystore-auth:*"],
       "Resource": "*"
     }
   ]

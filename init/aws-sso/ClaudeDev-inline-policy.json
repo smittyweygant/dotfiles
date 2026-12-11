@@ -4,16 +4,13 @@
     {
       "Sid": "NoInfraSecuritySecrets",
       "Effect": "Deny",
-      "Action": "ssm:*",
+      "Action": ["ssm:*"],
       "Resource": "arn:aws:ssm:*:*:parameter/infra-security/*"
     },
     {
       "Sid": "NoInvokingApprover",
       "Effect": "Deny",
-      "Action": [
-        "lambda:InvokeFunction",
-        "lambda:InvokeFunctionUrl"
-      ],
+      "Action": ["lambda:InvokeFunction", "lambda:InvokeFunctionUrl"],
       "Resource": "arn:aws:lambda:*:*:function:infra-security-elevation-approve"
     }
   ]
