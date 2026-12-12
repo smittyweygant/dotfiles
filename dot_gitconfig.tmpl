@@ -11,12 +11,6 @@
 # which holds the host aliases (unmanaged; see CLAUDE.md).
 [core]
 	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
-{{- else if includeTemplate "is-wsl" . }}
-# Under WSL, use Windows' ssh.exe so git reaches the 1Password agent on the
-# Windows side. Host aliases such as github-akka must exist in the Windows
-# ~/.ssh/config.
-[core]
-	sshCommand = ssh.exe
 {{- end }}
 # Work repos live under ~/akka/ and use a separate SSO-authorized identity/key;
 # see dot_gitconfig-akka.

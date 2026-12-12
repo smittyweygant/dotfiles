@@ -61,7 +61,7 @@ Prerequisites: signed in to iCloud (Apple ID) and to the **App Store app** (the 
 
 Ubuntu 24.04, on a dev box or in WSL2. Needs `sudo`.
 
-1. **1Password.** On a Linux box, install the 1Password app and CLI from [1Password's apt repo](https://support.1password.com/install-linux/), sign in, and turn on the SSH agent (Settings → Developer). Its socket is `~/.1password/agent.sock`. In WSL, set up 1Password on Windows instead; WSL needs nothing here.
+1. **1Password.** On a Linux box, install the 1Password app and CLI from [1Password's apt repo](https://support.1password.com/install-linux/), sign in, and turn on the SSH agent (Settings → Developer). Its socket is `~/.1password/agent.sock`. In WSL, set up 1Password on Windows instead (Windows step 1) and install nothing 1Password-related in Linux: the CLI is Windows' `op.exe` (aliased to `op`), and the SSH agent reaches WSL through the bridge in step 4.
 2. **Install chezmoi and apply.** HTTPS, as on the Mac:
    ```bash
    sudo apt-get install -y curl git
@@ -69,16 +69,16 @@ Ubuntu 24.04, on a dev box or in WSL2. Needs `sudo`.
    ```
    The apt script installs the `Aptfile` and pyenv, and makes zsh the login shell. The shared scripts follow: zsh framework, AWS CLI, SDKMAN, Python, claude-config, then Claude Code.
 3. **Per-machine files**, as in step 4 above: `~/.gitconfig.local`, `~/.ssh/config.local`, AWS SSO.
-4. **WSL only:** git runs Windows' `ssh.exe` (set in `~/.gitconfig`), so SSH hosts and key stubs belong in the Windows `~/.ssh/config`, including the `github-akka` alias that `~/.gitconfig-akka` uses. The Linux `~/.ssh/config` serves only plain `ssh` from WSL, which has no agent.
-5. **Verify:** open a new terminal, then `chezmoi diff` (empty), `ssh -T git@github.com` (or `ssh.exe -T git@github.com` in WSL), `claude-personal`, `claude-work`.
+4. **WSL only:** the apply serves the Windows 1Password agent at `~/.1password/agent.sock`, the same path as Linux, so `ssh`, `scp`, `rsync`, git and Claude all use it, approved with Windows Hello. A systemd user socket (`1password-agent.socket`) starts `wsl-ssh-agent-relay` per connection, which runs Windows' `npiperelay.exe` (from `winget.json`) on the agent's named pipe. It needs systemd in WSL (`[boot] systemd=true` in `/etc/wsl.conf`, the Ubuntu default). Hosts and key stubs live in the WSL `~/.ssh/config.local`, as on any Linux box, including the `github-akka` alias that `~/.gitconfig-akka` uses; copy it from another machine. The stub script fills in the `.pub` files through `op.exe`.
+5. **Verify:** open a new terminal, then `chezmoi diff` (empty), `SSH_AUTH_SOCK=~/.1password/agent.sock ssh-add -l` (lists the 1Password keys; `ssh-add` reads only that variable, while `ssh` reads `IdentityAgent`), `ssh -T git@github.com`, `claude-personal`, `claude-work`.
 
 ## Windows setup
 
 The Windows host stays thin: git, the winget list, Windows Terminal and the AWS CLI. Development happens in WSL2, which follows the Linux steps above on its own. Run these in PowerShell.
 
-1. **Install 1Password**, sign in, and turn on the SSH agent (Settings → Developer). This one agent serves Windows and WSL; nothing else on the host needs 1Password.
+1. **Install 1Password and its CLI**, sign in, and turn on both the SSH agent and **Integrate with 1Password CLI** (Settings → Developer). This one app serves Windows and WSL: WSL calls `op.exe`, and reaches the SSH agent through `npiperelay.exe`, which step 2's winget import installs.
    ```powershell
-   winget install AgileBits.1Password
+   winget install AgileBits.1Password AgileBits.1Password.CLI
    ```
 2. **Install git and chezmoi, then apply.** HTTPS, as on the Mac. Open a new terminal first so both are on `PATH`.
    ```powershell
@@ -86,7 +86,7 @@ The Windows host stays thin: git, the winget list, Windows Terminal and the AWS 
    chezmoi init --apply smittyweygant
    ```
    This writes `~/.gitconfig`, `~/.gitconfig-akka` and `~/.editorconfig`, seeds `~/.aws/config` with the default region, imports `winget.json` (packages already present are skipped; the AWS CLI comes from here rather than the shared installer script), merges `init/windows-terminal.json` into Windows Terminal's settings, turns on the repo's git hooks for the clone, and installs WSL with Ubuntu 24.04 if it is missing (step 4). Nothing POSIX lands here; `chezmoi managed` lists exactly what does.
-3. **Per-machine files:** `~/.gitconfig.local` as on the Mac, the Windows `~/.ssh/config`, and the AWS SSO profiles in the Windows `~/.aws/config` (`aws-sso-setup` is bash, so run `pwsh init/aws-sso/aws-sso-setup.ps1` from the clone; it adds the same profiles). chezmoi does not manage the SSH config. It holds every `Host` alias, `github-akka` included, each with an `IdentityFile` pointing at a `.pub` stub, and both Windows git and WSL git read it (Linux step 4). Windows git uses the system `ssh.exe` (`core.sshCommand` in the tracked `.gitconfig`) because the copy bundled with Git for Windows cannot reach 1Password's agent pipe. That is the **OpenSSH Client** optional feature; if `Get-Command ssh` finds nothing, add it with `Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0`.
+3. **Per-machine files:** `~/.gitconfig.local` as on the Mac, the Windows `~/.ssh/config`, and the AWS SSO profiles in the Windows `~/.aws/config` (`aws-sso-setup` is bash, so run `pwsh init/aws-sso/aws-sso-setup.ps1` from the clone; it adds the same profiles). chezmoi does not manage the SSH config. It holds the `Host` aliases Windows git needs, `github-akka` included, each with an `IdentityFile` pointing at a `.pub` stub. It sets no `IdentityAgent`: the system `ssh.exe` finds 1Password's pipe by default, and a Mac path copied in here stops it from reaching the agent. WSL does not read this file (Linux step 4). Windows git uses the system `ssh.exe` (`core.sshCommand` in the tracked `.gitconfig`) because the copy bundled with Git for Windows cannot reach 1Password's agent pipe. That is the **OpenSSH Client** optional feature; if `Get-Command ssh` finds nothing, add it with `Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0`.
 4. **WSL.** The apply in step 2 also runs `wsl --install -d Ubuntu-24.04` when no distro exists (expect a UAC prompt, and reboot if Windows asks). Open Ubuntu once to create the Linux user, then follow the [Linux and WSL2 setup](#linux-and-wsl2-setup) inside it. Open Windows Terminal once so it discovers the distro, then run `chezmoi apply` again on the Windows side: the Terminal script makes Ubuntu the default profile, as long as the default is still Terminal's own (a default you picked in the UI is left alone).
 5. **Verify:** `chezmoi diff` (only the Terminal script, which runs on every apply), `chezmoi managed` (no Mac or Linux files), `ssh -T git@github.com`, and a new Windows Terminal window opens in Ubuntu.
 
@@ -126,7 +126,7 @@ leaving the global pyenv version unchanged.
 
 All private keys live in the **Development** vault in 1Password — none are stored in `~/.ssh` or this repo. The 1Password SSH agent serves them transparently:
 
-- `private_dot_ssh/config.tmpl` sets `IdentityAgent` to 1Password's socket (`~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock` on the Mac, `~/.1password/agent.sock` on Linux; none under WSL, where git uses `ssh.exe`) under the catch-all `Host *` block, and includes `github.com` directly (nothing sensitive there). Per-host `IdentityFile` lines point at `.pub` files only — these just pin *which* key to offer for a given host; the agent supplies the actual private material.
+- `private_dot_ssh/config.tmpl` sets `IdentityAgent` to 1Password's socket (`~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock` on the Mac, `~/.1password/agent.sock` on Linux and WSL, where it is a relay to the Windows agent) under the catch-all `Host *` block, and includes `github.com` directly (nothing sensitive there). Per-host `IdentityFile` lines point at `.pub` files only — these just pin *which* key to offer for a given host; the agent supplies the actual private material.
 - `dot_config/private_1Password/ssh/agent.toml` scopes the agent to the Development vault (`vault = "Development"`). Creating a custom `agent.toml` overrides 1Password's default vault behavior, so every key that should be available over SSH needs to live in that vault — dropping a new key into a different vault silently won't show up in `ssh-add -l` until moved.
 - `private_dot_ssh/.gitignore` is a repo-only allowlist (`config` and `*.pub` only) so this directory can never accidentally pick up a real private key, even if something is copied in carelessly later. It's not deployed to `$HOME` itself — chezmoi skips literal dotfiles in the source tree.
 - **Personal infra (home LAN IPs, EC2 hostnames, Tailscale FQDN) lives in `~/.ssh/config.local`, gitignored and never part of this public repo at all** — not obfuscated/templated, just not tracked. `private_dot_ssh/config.tmpl` pulls it in via `Include config.local` as the very **first** line in the file — OpenSSH (tested on 10.2p1/LibreSSL) silently ignores an `Include` that comes after any `Host` block, so don't reorder this.
