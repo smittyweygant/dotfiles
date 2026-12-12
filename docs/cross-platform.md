@@ -38,8 +38,9 @@ real work in WSL show it is needed.
   hooks work. Check before phase 4.
 - Symlinks on native Windows need Developer Mode. claude-config's
   profile-symlink scheme depends on them.
-- In WSL, git and ssh reach the Windows 1Password agent through `ssh.exe`
-  (`core.sshCommand`). A standalone Linux box uses 1Password's Linux agent.
+- In WSL, Linux ssh and git reach the Windows 1Password agent through a
+  systemd socket that relays to its named pipe with `npiperelay.exe`. A
+  standalone Linux box uses 1Password's Linux agent. Same socket path on both.
 - The `claude-personal` / `claude-work` wrappers live in zsh. Native Windows
   would need PowerShell twins.
 
@@ -71,6 +72,7 @@ bash to run them, and the host does not want what they install.
 | 40-install-claude-config | shared | bash, python3, git. |
 | 41-enable-git-hooks | shared | `git config`. A `.ps1` twin does the same on Windows. |
 | 42-sync-ssh-pubkeys | shared | Skips without `op`. Needs bash 4 (`mapfile`). |
+| 44-enable-wsl-ssh-agent | WSL-only | Enables `1password-agent.socket` and linger. Re-runs when a unit changes. |
 | 43-install-claude-code | Linux-only | Native installer. Runs after claude-config so `~/.claude` is already its symlink. |
 | 45-clone-call-analysis-repos | Mac-only | Feeds the WhisperX recorder. |
 | 50-setup-call-analysis-venv | Mac-only | Same. |
@@ -93,13 +95,16 @@ chezmoi's default directory survives a `chezmoi init`.
 
 ## 1Password SSH
 
-`.chezmoitemplates/is-wsl` is the one WSL check. `.ssh/config` and
-`.gitconfig` read it:
+`.chezmoitemplates/is-wsl` is the one WSL check. `.chezmoiignore` reads it to
+deploy the WSL bridge only there.
 
 - Mac: `IdentityAgent` is the Group Containers socket.
-- Linux: `IdentityAgent` is `~/.1password/agent.sock`.
-- WSL: no `IdentityAgent`; git sets `core.sshCommand = ssh.exe`, which uses
-  the Windows agent and the Windows `~/.ssh/config`.
+- Linux and WSL: `IdentityAgent` is `~/.1password/agent.sock`. Under WSL that
+  socket is `1password-agent.socket`, a systemd user socket that starts
+  `wsl-ssh-agent-relay` for each connection. The relay runs Windows'
+  `npiperelay.exe` on `\\.\pipe\openssh-ssh-agent`, so approvals come from
+  the Windows app. WSL git uses Linux ssh and the WSL `~/.ssh/config.local`.
+- Windows: no `IdentityAgent`; the system `ssh.exe` uses the pipe by default.
 
 `.aliases` and `.functions` still hold some Mac commands (`pbcopy`,
 `osascript`, `brew`). They fail only when called.

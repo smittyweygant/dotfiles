@@ -1,0 +1,16 @@
+#!/bin/sh
+# WSL only. Relays one SSH agent connection, on stdin and stdout, to the
+# 1Password agent on Windows (the \\.\pipe\openssh-ssh-agent named pipe).
+# The systemd socket 1password-agent.socket starts one of these per
+# connection to ~/.1password/agent.sock, so Linux ssh, scp, rsync and git use
+# the Windows agent and its Windows Hello approval.
+#
+# npiperelay.exe comes from winget.json (albertony.npiperelay). winget puts no
+# link to it on PATH, and systemd units do not get the Windows PATH anyway, so
+# look in its package folder. The glob is over Windows user folders because
+# the Windows user name need not match the Linux one.
+for relay in /mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Packages/albertony.npiperelay_*/npiperelay.exe; do
+    [ -x "$relay" ] && exec "$relay" -ei -s //./pipe/openssh-ssh-agent
+done
+echo "wsl-ssh-agent-relay: npiperelay.exe not found. On Windows: winget install --id albertony.npiperelay -e" >&2
+exit 1

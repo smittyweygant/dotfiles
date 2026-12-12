@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# WSL only. Enables 1password-agent.socket, which serves the Windows 1Password
+# SSH agent at ~/.1password/agent.sock. Re-runs when either unit changes.
+# socket: {{ include "dot_config/systemd/user/1password-agent.socket" | sha256sum }}
+# service: {{ include "dot_config/systemd/user/1password-agent@.service" | sha256sum }}
+set -euo pipefail
+
+if ! systemctl --user show-environment >/dev/null 2>&1; then
+    echo "ssh-agent: no systemd user manager; set [boot] systemd=true in /etc/wsl.conf, run 'wsl --shutdown', then apply again" >&2
+    exit 0
+fi
+
+systemctl --user daemon-reload
+systemctl --user enable --now 1password-agent.socket
+
+# Linger starts the user manager, and so the socket, when WSL boots rather
+# than at the first login, so `wsl.exe -e ...` commands find the agent too.
+if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != yes ]; then
+    loginctl enable-linger "$USER" \
+        || echo "ssh-agent: could not enable linger; run 'sudo loginctl enable-linger $USER'" >&2
+fi
+
+ls /mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Packages/albertony.npiperelay_*/npiperelay.exe >/dev/null 2>&1 \
+    || echo "ssh-agent: npiperelay.exe not found. On Windows: winget install --id albertony.npiperelay -e" >&2
