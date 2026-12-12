@@ -2,7 +2,7 @@
 # Records this AWS organization's Identity Center details and adds the SSO
 # profiles to ~/.aws/config. Nothing about the organization lives in the
 # dotfiles repo; the answers go to ~/.config/aws-sso/env (0600), which
-# aws-elevate and init/aws-sso/create-permission-sets.sh read.
+# init/aws-sso/create-permission-sets.sh reads.
 #
 # Re-run to change an answer; the current value is the default. Each section
 # of config.tmpl is appended only when ~/.aws/config lacks its header, so a

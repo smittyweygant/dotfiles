@@ -2,7 +2,7 @@
 # One-time Identity Center setup for a new organization: creates the
 # ClaudeDev, ClaudeElevated, Admin and ReadOnly permission sets and assigns
 # Admin and ReadOnly to the human user and ClaudeDev to Claude's user. ClaudeElevated stays unassigned;
-# aws-elevate grants it on demand. Both users must already exist (console:
+# the infra-security elevation service grants it on demand. Both users must already exist (console:
 # IAM Identity Center > Users). Not safe to re-run: the permission sets would
 # already exist.
 #
@@ -54,4 +54,4 @@ assign() {  # permission-set ARN, user ID
 assign "$Admin" "$HUMAN_ID"
 assign "$ReadOnly" "$HUMAN_ID"
 assign "$ClaudeDev" "$CLAUDE_ID"
-echo "Done. Grant ClaudeElevated with: aws-elevate on"
+echo "Done. Claude requests grants with: aws-grant <set> <minutes> <reason>"
