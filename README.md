@@ -70,7 +70,7 @@ Ubuntu 24.04, on a dev box or in WSL2. Needs `sudo`.
    The apt script installs the `Aptfile` and pyenv, and makes zsh the login shell. The shared scripts follow: zsh framework, AWS CLI, SDKMAN, Python, claude-config, then Claude Code.
 3. **Per-machine files**, as in step 4 above: `~/.gitconfig.local`, `~/.ssh/config.local`, AWS SSO.
 4. **WSL only:** the apply serves the Windows 1Password agent at `~/.1password/agent.sock`, the same path as Linux, so `ssh`, `scp`, `rsync`, git and Claude all use it, approved with Windows Hello. A systemd user socket (`1password-agent.socket`) starts `wsl-ssh-agent-relay` per connection, which runs Windows' `npiperelay.exe` (from `winget.json`) on the agent's named pipe. It needs systemd in WSL (`[boot] systemd=true` in `/etc/wsl.conf`, the Ubuntu default). Hosts and key stubs live in the WSL `~/.ssh/config.local`, as on any Linux box, including the `github-akka` alias that `~/.gitconfig-akka` uses; copy it from another machine. The stub script fills in the `.pub` files through `op.exe`.
-5. **Verify:** open a new terminal, then `chezmoi diff` (empty), `ssh-add -l` (lists the 1Password keys), `ssh -T git@github.com`, `claude-personal`, `claude-work`.
+5. **Verify:** open a new terminal, then `chezmoi diff` (empty), `SSH_AUTH_SOCK=~/.1password/agent.sock ssh-add -l` (lists the 1Password keys; `ssh-add` reads only that variable, while `ssh` reads `IdentityAgent`), `ssh -T git@github.com`, `claude-personal`, `claude-work`.
 
 ## Windows setup
 
