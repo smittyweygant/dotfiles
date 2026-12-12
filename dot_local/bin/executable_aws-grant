@@ -7,7 +7,7 @@ Usage: aws-grant <set> <minutes> <reason>
 <set> is a name on the infra-security elevation allowlist (elevated,
 media-write). The grant lands in the profile claude-<set>. The request goes to
 the infra-security elevation service as claude-dev; Smitty approves in Slack.
-On Windows run it as `python ~/.local/bin/aws-grant ...`.
+On the Windows box it runs in WSL; the Windows host layer does not install it.
 
 After a revoke, the CLI keeps the dead role credentials it cached and returns
 them until they expire, up to an hour, even while a new grant is live. When
