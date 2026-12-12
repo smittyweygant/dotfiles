@@ -206,9 +206,8 @@ function undemo() {
 # registration stay separate per profile, since Claude Code itself keys both
 # to $CLAUDE_CONFIG_DIR. Both wrappers use explicit paths so neither identity
 # can accidentally fall back to Claude's legacy default state.
-# Sessions default to the read-only claude-dev AWS profile. Write access is
-# the claude-elevated profile, which only works while claude-elevate has
-# granted it.
+# Sessions default to the read-only claude-dev AWS profile. Anything more is a
+# time-boxed grant Claude requests with aws-grant and Smitty approves in Slack.
 function claude-personal() {
 	AWS_PROFILE=claude-dev CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude "$@";
 }
@@ -221,38 +220,6 @@ function claude-work() {
 # or Admin profile (see aws-login) never passes it on to a Claude session.
 function claude() {
 	AWS_PROFILE=claude-dev command claude "$@";
-}
-
-# Grant Claude's ClaudeElevated AWS role for N minutes (default 30), then
-# revoke it. `claude-elevate off` revokes now. Needs an `admin` SSO sign-in
-# (not the `claude` session); it prompts for one if the token has expired. The
-# timer runs in this machine's time, so a sleeping laptop delays the revoke;
-# run `claude-elevate off` when done rather than relying on it.
-function claude-elevate() {
-	local arg="${1:-30}"
-	local pidfile="${XDG_CACHE_HOME:-$HOME/.cache}/claude-elevate.pid"
-	if [ -f "$pidfile" ]; then
-		kill "$(cat "$pidfile")" 2>/dev/null
-		rm -f "$pidfile"
-	fi
-	case "$arg" in
-		off)
-			aws-elevate off;
-			;;
-		''|*[!0-9]*)
-			echo "Usage: claude-elevate [minutes|off]" >&2;
-			return 2;
-			;;
-		*)
-			aws --profile admin sts get-caller-identity >/dev/null 2>&1 \
-				|| aws sso login --sso-session admin || return;
-			aws-elevate on || return;
-			mkdir -p "$(dirname "$pidfile")";
-			( sleep $(( arg * 60 )); aws-elevate off ) >/dev/null 2>&1 &!
-			echo $! > "$pidfile";
-			echo "ClaudeElevated granted for $arg minutes; allow a few seconds to take effect.";
-			;;
-	esac
 }
 
 # Sign in to AWS as yourself and make read-only the profile for this shell.

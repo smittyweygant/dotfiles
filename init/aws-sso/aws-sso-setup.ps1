@@ -7,9 +7,8 @@
 # It asks for the account ID, the Identity Center region and the access portal
 # URL, and appends each section of config.tmpl whose header ~/.aws/config
 # lacks, so a re-run adds new profiles and leaves existing ones alone. It
-# does not write ~/.config/aws-sso/env: only aws-elevate and
-# create-permission-sets.sh read that file, and both are bash. Run them from
-# the Mac or WSL.
+# does not write ~/.config/aws-sso/env: only create-permission-sets.sh reads
+# that file, and it is bash. Run it from the Mac.
 $ErrorActionPreference = 'Stop'
 
 $template = Join-Path $PSScriptRoot 'config.tmpl'
