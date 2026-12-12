@@ -140,7 +140,7 @@ AWS access goes through IAM Identity Center. No long-lived key sits on disk or b
 
 - **You** sign in as your own user (`aws sso login --sso-session admin`) and get the `Admin` permission set.
 - **Claude** signs in as a separate `claude` user (`aws sso login --sso-session claude --no-browser`, then open the URL in a private window as that user). It holds `ClaudeDev` (read-only) permanently. `claude`, `claude-personal` and `claude-work` all launch with `AWS_PROFILE=claude-dev`, so a shell signed in with `aws-login` (ReadOnly) or `aws-admin` never hands its role to Claude. Your own sign-in: `aws-login` signs in and sets `readonly` for that terminal; `aws-admin [minutes]` opens a subshell on Admin that exits after the idle time.
-- **Anything beyond read** is a time-boxed grant of a purpose-scoped permission set (`ClaudeElevated`, `ClaudeMediaWrite`, ...). Claude runs `aws-grant <set> <minutes> <reason>` (installed to `~/.local/bin`; on Windows, `python ~/.local/bin/aws-grant ...`). It asks the infra-security elevation service, you approve in Slack, and AWS revokes at the deadline. The sets, their limits and the service are defined there, not here. No admin sign-in is needed on the laptop.
+- **Anything beyond read** is a time-boxed grant of a purpose-scoped permission set (`ClaudeElevated`, `ClaudeMediaWrite`, ...). Claude runs `aws-grant <set> <minutes> <reason>` (installed to `~/.local/bin`; on the Windows box, run it in WSL). It asks the infra-security elevation service, you approve in Slack, and AWS revokes at the deadline. The sets, their limits and the service are defined there, not here. No admin sign-in is needed on the laptop.
 
 How it is wired:
 
