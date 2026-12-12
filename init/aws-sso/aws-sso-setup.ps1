@@ -5,7 +5,8 @@
 #   pwsh init/aws-sso/aws-sso-setup.ps1
 #
 # It asks for the account ID, the Identity Center region and the access portal
-# URL, and appends the profiles only when [sso-session claude] is missing. It
+# URL, and appends each section of config.tmpl whose header ~/.aws/config
+# lacks, so a re-run adds new profiles and leaves existing ones alone. It
 # does not write ~/.config/aws-sso/env: only aws-elevate and
 # create-permission-sets.sh read that file, and both are bash. Run them from
 # the Mac or WSL.
@@ -24,10 +25,6 @@ function Ask($prompt, $default) {
 New-Item -ItemType Directory -Force -Path $awsDir | Out-Null
 if (-not (Test-Path $awsConfig)) { New-Item -ItemType File -Path $awsConfig | Out-Null }
 
-if (Select-String -Path $awsConfig -Pattern '^\[sso-session claude\]' -Quiet) {
-    Write-Host "$awsConfig already has the SSO profiles; left unchanged."
-    exit 0
-}
 
 Write-Host 'Find these in the AWS console under IAM Identity Center. The access portal URL is on the dashboard.'
 $account = Ask 'Account ID (12 digits)' ''
@@ -43,8 +40,18 @@ $profiles = (Get-Content -Raw $template).
     Replace('@REGION@', $region).
     Replace("`r`n", "`n")
 
+# Sections are separated by blank lines; a section is missing when its
+# header line is.
+$have = @(Get-Content $awsConfig | Where-Object { $_ -match '^\[' } | ForEach-Object { $_.Trim() })
+$missing = @($profiles.Trim() -split "`n`n+" | Where-Object { $have -notcontains ($_ -split "`n")[0].Trim() })
+if ($missing.Count -eq 0) {
+    Write-Host "$awsConfig already has every SSO profile; left unchanged."
+    exit 0
+}
+
 # UTF-8 without a BOM; Windows PowerShell 5.1's -Encoding UTF8 adds one.
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-[System.IO.File]::AppendAllText($awsConfig, "`n$profiles", $utf8)
-Write-Host "Added the claude-dev, claude-elevated, admin and readonly profiles to $awsConfig"
+[System.IO.File]::AppendAllText($awsConfig, "`n" + ($missing -join "`n`n") + "`n", $utf8)
+Write-Host "Added to ${awsConfig}:"
+$missing | ForEach-Object { Write-Host "  $(($_ -split "`n")[0])" }
 Write-Host 'Next: aws sso login --sso-session claude, then aws sts get-caller-identity --profile claude-dev.'
