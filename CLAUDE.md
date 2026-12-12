@@ -36,3 +36,12 @@ it from a script. Do not template it into a tracked file.
 than `Host *` into `private_dot_ssh/config.tmpl`.
 `run_once_after_41-enable-git-hooks.sh` turns the hook on for each clone; its
 `.ps1` twin does so on Windows.
+
+## AWS access
+Claude's AWS permission sets and their policies are not defined here. They
+live as Terraform in the private `infra-security` repo
+(`services/permission-sets/`); change them there, never in the console. This
+repo holds only the CLI profiles in `init/aws-sso/config.tmpl`, one per
+permission set, named `claude-<app>-<access>` after `Claude<App><Access>`.
+After adding a profile, re-run `aws-sso-setup` (or the `.ps1` on Windows) on
+each machine; it appends only the sections `~/.aws/config` lacks.
