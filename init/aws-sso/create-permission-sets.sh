@@ -4,8 +4,11 @@
 # Admin and ReadOnly to the human user and ClaudeDev to Claude's user. ClaudeElevated stays unassigned;
 # aws-elevate grants it on demand. Both users must already exist (console:
 # IAM Identity Center > Users). Not safe to re-run: the permission sets would
-# already exist. To change the inline policies later, use
-# update-inline-policies.sh.
+# already exist.
+#
+# ClaudeDev's and ClaudeElevated's inline policies are not set here. They live
+# in a private repo as Terraform, which imports these sets by name and owns
+# them from then on. Apply it after this script.
 #
 # Run from this directory, signed in as an administrator:
 #   AWS_PROFILE=admin ./create-permission-sets.sh
@@ -41,10 +44,6 @@ for ps in "$ClaudeDev" "$ClaudeElevated"; do
 done
 $A sso-admin attach-managed-policy-to-permission-set --instance-arn "$I" \
   --permission-set-arn "$ReadOnly" --managed-policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess
-$A sso-admin put-inline-policy-to-permission-set --instance-arn "$I" \
-  --permission-set-arn "$ClaudeDev" --inline-policy file://ClaudeDev-inline-policy.json
-$A sso-admin put-inline-policy-to-permission-set --instance-arn "$I" \
-  --permission-set-arn "$ClaudeElevated" --inline-policy file://ClaudeElevated-inline-policy.json
 $A sso-admin attach-managed-policy-to-permission-set --instance-arn "$I" \
   --permission-set-arn "$Admin" --managed-policy-arn arn:aws:iam::aws:policy/AdministratorAccess
 

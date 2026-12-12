@@ -148,7 +148,7 @@ How it is wired:
 - `private_dot_aws/create_private_config` seeds `~/.aws/config` with the default region on a new machine and never touches it again (`create_` writes only when the file is missing; `private_` keeps it `0600`). The AWS CLI has no include directive, so this stands in for a `.local` file.
 - `run_once_after_26-configure-aws-sso.sh` runs `aws-sso-setup`, which prompts for your organization's account ID, Identity Center instance ARN, identity store ID, portal URL and the two user names. It saves them to `~/.config/aws-sso/env` (never in this repo) and appends the profiles from `init/aws-sso/config.tmpl` to `~/.aws/config`. Re-run `aws-sso-setup` by hand to change an answer.
 - `aws-elevate on|off` (installed to `~/.local/bin`) reads that env file. `claude-elevate` in `dot_functions` wraps it with a timer.
-- `init/aws-sso/create-permission-sets.sh` is the one-time setup for a new organization: it creates the three permission sets from `ClaudeElevated-inline-policy.json` and assigns them. Create the two users in the console first.
+- `init/aws-sso/create-permission-sets.sh` is the one-time setup for a new organization: it creates the permission sets and assigns them. Create the two users in the console first. The Claude sets' inline policies are managed as Terraform in a private repo, not here.
 
 **New machine**: after `chezmoi apply` and signing into 1Password, three manual gates the OS/1Password require before `op` can reach the desktop app (needed for `op read` at shell startup) — none are scriptable:
 
