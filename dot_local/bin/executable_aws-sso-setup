@@ -4,8 +4,9 @@
 # dotfiles repo; the answers go to ~/.config/aws-sso/env (0600), which
 # aws-elevate and init/aws-sso/create-permission-sets.sh read.
 #
-# Re-run to change an answer; the current value is the default. Profiles are
-# appended only when [sso-session claude] is missing from ~/.aws/config.
+# Re-run to change an answer; the current value is the default. Each section
+# of config.tmpl is appended only when ~/.aws/config lacks its header, so a
+# re-run adds new profiles and leaves existing ones alone.
 set -euo pipefail
 
 ENV_FILE="$HOME/.config/aws-sso/env"
@@ -53,16 +54,20 @@ echo "Saved $ENV_FILE"
 
 mkdir -p "$(dirname "$AWS_CONFIG")"
 touch "$AWS_CONFIG"
-if grep -q '^\[sso-session claude\]' "$AWS_CONFIG"; then
-  echo "$AWS_CONFIG already has the SSO profiles; left unchanged."
+# Sections are separated by blank lines; awk's paragraph mode (RS=) reads one
+# per record.
+missing=$(sed -e "s|@ACCOUNT_ID@|$AWS_SSO_ACCOUNT_ID|g" \
+              -e "s|@START_URL@|$AWS_SSO_START_URL|g" \
+              -e "s|@REGION@|$AWS_SSO_REGION|g" "$TEMPLATE" |
+  HAVE="$(grep '^\[' "$AWS_CONFIG" || true)" awk -v RS= '
+    BEGIN { n = split(ENVIRON["HAVE"], h, "\n"); for (i = 1; i <= n; i++) seen[h[i]] = 1 }
+    { split($0, l, "\n"); if (!(l[1] in seen)) printf "\n%s\n", $0 }')
+if [ -z "$missing" ]; then
+  echo "$AWS_CONFIG already has every SSO profile; left unchanged."
 else
-  {
-    echo
-    sed -e "s|@ACCOUNT_ID@|$AWS_SSO_ACCOUNT_ID|g" \
-        -e "s|@START_URL@|$AWS_SSO_START_URL|g" \
-        -e "s|@REGION@|$AWS_SSO_REGION|g" "$TEMPLATE"
-  } >> "$AWS_CONFIG"
-  echo "Added the claude-dev, claude-elevated and admin profiles to $AWS_CONFIG"
+  printf '%s\n' "$missing" >> "$AWS_CONFIG"
+  echo "Added to $AWS_CONFIG:"
+  grep '^\[' <<<"$missing" | sed 's/^/  /'
 fi
 
 cat <<'EOF'
