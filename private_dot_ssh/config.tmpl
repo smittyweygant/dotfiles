@@ -15,9 +15,12 @@ Host *
 
 # 1Password's SSH agent socket. Under WSL the same Linux path is a systemd
 # socket that relays to the 1Password agent on Windows (1password-agent.socket).
-Host *
+# A Linux box with no such socket (a headless server) sets nothing here, so
+# ssh uses SSH_AUTH_SOCK: the agent forwarded from the workstation.
 {{- if eq .chezmoi.os "darwin" }}
+Host *
   IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
 {{- else }}
+Match exec "test -S ~/.1password/agent.sock"
   IdentityAgent ~/.1password/agent.sock
 {{- end }}
