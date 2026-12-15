@@ -1,115 +1,37 @@
-#!/usr/bin/env python3
-"""Request a time-boxed AWS grant for Claude and wait until it works.
+#!/usr/bin/env bash
+# Ask for a time-boxed AWS grant for Claude and wait for Smitty's answer.
+#
+#   aws-grant <set> <minutes> "<reason>"       request, or extend a live grant
+#   aws-grant status <set> [request-id] [--wait]
+#
+# <set> is a name on the infra-security elevation allowlist (elevated,
+# media-write); the grant lands in the profile claude-<set>. Run it in the
+# background: it prints one JSON object and exits 0 approved, 10 denied,
+# 11 revoked, 12 expired (no answer in 15 minutes), 13 anything else, 1 when
+# the request was refused or could not be sent. Read the answer from the JSON
+# line; any other code with no JSON line is a failure to run, not an answer.
+#
+# This is a thin wrapper. The client is elevate.py from the private
+# infra-security repo, installed by its install.py (which
+# run_after_46-install-aws-elevation-client.sh calls on every apply). What
+# each result means and what to do next: docs/elevation-guide.md there.
+# On Windows there is no wrapper; run elevate.py from the install folder:
+#   Git Bash:    python "$LOCALAPPDATA/aws-elevation/elevate.py" request <set> <minutes> "<reason>"
+#   PowerShell:  python "$env:LOCALAPPDATA\aws-elevation\elevate.py" request <set> <minutes> "<reason>"
+set -euo pipefail
 
-Usage: aws-grant <set> <minutes> <reason>
-       aws-grant --check <set>
+# install.py's fixed folder; it does not follow XDG_DATA_HOME.
+client="$HOME/.local/share/aws-elevation/elevate.py"
+if [[ ! -f "$client" ]]; then
+    echo '{"ok": false, "error": "the elevation client is not installed: clone infra-security to ~/development and run chezmoi apply"}'
+    exit 1
+fi
 
-<set> is a name on the infra-security elevation allowlist (elevated,
-media-write). The grant lands in the profile claude-<set>. The request goes to
-the infra-security elevation service as claude-dev; Smitty approves in Slack.
-On the Windows box it runs in WSL; the Windows host layer does not install it.
+# The system Python: the client needs only the standard library.
+python=/usr/bin/python3
+[[ -x "$python" ]] || python=python3
 
-After a revoke, the CLI keeps the dead role credentials it cached and returns
-them until they expire, up to an hour, even while a new grant is live. When
-the profile fails that way, this script deletes that one profile's cache file
-so the CLI fetches fresh credentials. It touches nothing else in the cache.
---check reports whether that file exists, without changing anything.
-"""
-import hashlib
-import json
-import pathlib
-import subprocess
-import sys
-import tempfile
-import time
-
-REGION = "us-west-2"
-FUNCTION = "infra-security-elevation-request"
-POLL_SECONDS = 20
-WAIT_SECONDS = 15 * 60  # an unanswered request lapses after 15 minutes
-STALE = ("InvalidClientTokenId", "InvalidAccessKeyId", "ExpiredToken")
-
-
-def aws(*args):
-    return subprocess.run(["aws", "--no-cli-pager", *args], capture_output=True, text=True)
-
-
-def config(profile, key):
-    out = aws("configure", "get", key, "--profile", profile).stdout.strip()
-    if not out:
-        sys.exit(f"{profile} has no {key} in ~/.aws/config; ask Smitty to re-run aws-sso-setup.")
-    return out
-
-
-def cache_file(profile):
-    # botocore's SSOCredentialFetcher names the file by this key.
-    key = {
-        "accountId": config(profile, "sso_account_id"),
-        "roleName": config(profile, "sso_role_name"),
-        "sessionName": config(profile, "sso_session"),
-    }
-    digest = hashlib.sha1(json.dumps(key, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    return pathlib.Path.home() / ".aws" / "cli" / "cache" / f"{digest}.json"
-
-
-def identity(profile):
-    r = aws("sts", "get-caller-identity", "--profile", profile, "--query", "Arn", "--output", "text")
-    return r.returncode == 0, (r.stdout if r.returncode == 0 else r.stderr).strip()
-
-
-def request(name, minutes, reason):
-    payload = json.dumps({"set": name, "minutes": minutes, "reason": reason})
-    with tempfile.TemporaryDirectory() as d:
-        out = pathlib.Path(d) / "reply.json"
-        r = aws("lambda", "invoke", "--profile", "claude-dev", "--region", REGION,
-                "--function-name", FUNCTION, "--cli-binary-format", "raw-in-base64-out",
-                "--payload", payload, str(out))
-        if r.returncode != 0:
-            sys.exit(f"request failed: {r.stderr.strip()}")
-        return json.loads(out.read_text())
-
-
-def main(argv):
-    # Claude runs this in the background, reading its output as it goes.
-    sys.stdout.reconfigure(line_buffering=True)
-    if len(argv) == 2 and argv[0] == "--check":
-        f = cache_file(f"claude-{argv[1]}")
-        print(f"{f.name}: {'present' if f.exists() else 'absent'}")
-        return 0
-    if len(argv) != 3 or not argv[1].isdigit():
-        print(__doc__.split("\n\n")[1], file=sys.stderr)
-        return 2
-    name, minutes, reason = argv[0], int(argv[1]), argv[2]
-    profile = f"claude-{name}"
-    stale_file = cache_file(profile)
-
-    reply = request(name, minutes, reason)
-    print(json.dumps(reply))
-    if not reply.get("ok"):
-        # A grant already live for this set (from any machine) works here too:
-        # grants go to Claude's user, not to a machine.
-        if not reply.get("error", "").endswith(("is active", "is granting")):
-            return 1
-        print(f"{name} is already granted; using it.")
-    else:
-        print(f"Waiting for Smitty to approve in Slack (up to {WAIT_SECONDS // 60} minutes)...")
-
-    deadline = time.monotonic() + WAIT_SECONDS
-    while True:
-        ok, out = identity(profile)
-        if ok:
-            print(f"Granted: {out}")
-            print(f"Use --profile {profile}; go back to claude-dev when done.")
-            return 0
-        if any(code in out for code in STALE) and stale_file.exists():
-            stale_file.unlink()
-            print(f"Cleared stale cached credentials for {profile}.")
-            continue
-        if time.monotonic() >= deadline:
-            print(f"Not granted after {WAIT_SECONDS // 60} minutes: {out}", file=sys.stderr)
-            return 1
-        time.sleep(POLL_SECONDS)
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+case "${1:-}" in
+    request | status | -* | "") exec "$python" "$client" "$@" ;;
+    *) exec "$python" "$client" request "$@" ;;
+esac

@@ -8,7 +8,8 @@ and EC2 hosts are out of scope.
 
 1. **Universal:** claude-config, git config, editorconfig, vim, 1Password.
 2. **POSIX layer** (Mac, Linux, WSL): zsh, aliases, functions, tmux, the
-   `aws-*` scripts.
+   `aws-*` scripts. The AWS elevation client is the exception: Claude Code
+   also runs natively on Windows, so it is installed on all four.
 3. **Per-OS, thin and separate:** Brewfile, MASfile and macOS defaults on the
    Mac; an apt list on Linux; a winget list and Windows Terminal settings on
    Windows.
@@ -72,6 +73,7 @@ bash to run them, and the host does not want what they install.
 | 40-install-claude-config | shared | bash, python3, git. |
 | 41-enable-git-hooks | shared | `git config`. A `.ps1` twin does the same on Windows. |
 | 42-sync-ssh-pubkeys | shared | Skips without `op`. Needs bash 4 (`mapfile`). |
+| 46-install-aws-elevation-client | shared | Runs `install.py` from the private `infra-security` clone: copies the grant client and converts the granted AWS profiles. Every apply, idempotent; skips without the clone or off `main`. A `.ps1` twin does the same on Windows. |
 | 44-enable-wsl-ssh-agent | WSL-only | Enables `1password-agent.socket` and linger. Re-runs when a unit changes. |
 | 43-install-claude-code | Linux-only | Native installer. Runs after claude-config so `~/.claude` is already its symlink. |
 | 45-clone-call-analysis-repos | Mac-only | Feeds the WhisperX recorder. |
@@ -84,7 +86,7 @@ The WhisperX recorder and `~/.config/whisperx` are Mac-only too.
 ## Windows host
 
 Windows gets `.gitconfig`, `.gitconfig-akka`, `.editorconfig`, the `.aws/config`
-seed and the four `.ps1` scripts; `.chezmoiignore` is an allowlist there, so anything added
+seed and the five `.ps1` scripts; `.chezmoiignore` is an allowlist there, so anything added
 later stays off Windows unless named. Windows Terminal
 rewrites its `settings.json` itself, so the file is not a chezmoi target; the
 script merges a fragment into it instead. chezmoi needs `.chezmoi.toml.tmpl`
