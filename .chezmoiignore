@@ -39,8 +39,7 @@ APPLICATIONS.md
 {{- if not (includeTemplate "is-wsl" .) }}
 
 # WSL-only: the bridge to the Windows 1Password SSH agent.
-.config/systemd/user/1password-agent.socket
-.config/systemd/user/1password-agent@.service
+.config/systemd
 .local/bin/wsl-ssh-agent-relay
 44-enable-wsl-ssh-agent.sh
 {{- end }}
