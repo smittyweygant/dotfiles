@@ -6,19 +6,22 @@
 #
 # <set> is a name on the infra-security elevation allowlist (elevated,
 # media-write); the grant lands in the profile claude-<set>. Run it in the
-# background: it prints one JSON object and exits 0 approved, 2 denied,
-# 3 revoked, 4 expired (no answer in 15 minutes), 5 anything else, 1 when the
-# request was refused or could not be sent.
+# background: it prints one JSON object and exits 0 approved, 10 denied,
+# 11 revoked, 12 expired (no answer in 15 minutes), 13 anything else, 1 when
+# the request was refused or could not be sent. Read the answer from the JSON
+# line; any other code with no JSON line is a failure to run, not an answer.
 #
 # This is a thin wrapper. The client is elevate.py from the private
 # infra-security repo, installed by its install.py (which
 # run_after_46-install-aws-elevation-client.sh calls on every apply). What
 # each result means and what to do next: docs/elevation-guide.md there.
-# On Windows there is no wrapper; run
-#   python "%LOCALAPPDATA%\aws-elevation\elevate.py" request <set> <minutes> "<reason>"
+# On Windows there is no wrapper; run elevate.py from the install folder:
+#   Git Bash:    python "$LOCALAPPDATA/aws-elevation/elevate.py" request <set> <minutes> "<reason>"
+#   PowerShell:  python "$env:LOCALAPPDATA\aws-elevation\elevate.py" request <set> <minutes> "<reason>"
 set -euo pipefail
 
-client="${XDG_DATA_HOME:-$HOME/.local/share}/aws-elevation/elevate.py"
+# install.py's fixed folder; it does not follow XDG_DATA_HOME.
+client="$HOME/.local/share/aws-elevation/elevate.py"
 if [[ ! -f "$client" ]]; then
     echo '{"ok": false, "error": "the elevation client is not installed: clone infra-security to ~/development and run chezmoi apply"}'
     exit 1

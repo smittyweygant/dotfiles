@@ -10,6 +10,11 @@
 # client and the profiles are already current. Every way this can fail to
 # apply is a skip with a message, never a failed apply: a machine without the
 # clone still gets the rest of the dotfiles. Windows has a .ps1 twin.
+#
+# install.py itself refuses a checkout that is not on main, or has uncommitted
+# changes to the client, so work in progress is never installed. When the
+# clone is on a clean main this script first fast-forwards it, so a merged
+# fix reaches the machine on the next apply.
 set -uo pipefail
 
 REPO="${INFRA_SECURITY_DIR:-$HOME/development/infra-security}"
@@ -17,6 +22,11 @@ INSTALLER="$REPO/services/elevation/install.py"
 SLUG="smittyweygant/infra-security"
 
 say() { echo "aws elevation client: $*"; }
+
+# Never prompt: an apply must not hang on a password, a passkey or a host-key
+# question. gh clones over ssh when its git_protocol says so.
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10"
 
 if ! command -v python3 >/dev/null 2>&1; then
     say "python3 not found; skipped"
@@ -30,21 +40,25 @@ fi
 
 if [[ ! -d "$REPO/.git" ]]; then
     mkdir -p "$(dirname "$REPO")"
-    cloned=no
-    # Never prompt: an apply must not hang on a password or a passkey.
-    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-        GIT_TERMINAL_PROMPT=0 gh repo clone "$SLUG" "$REPO" -- --quiet >/dev/null 2>&1 && cloned=yes
+    why=""
+    # One host only: `gh auth status` alone fails when any other host or
+    # account it knows has a bad token.
+    if command -v gh >/dev/null 2>&1 && gh auth token --hostname github.com >/dev/null 2>&1; then
+        why="$(gh repo clone "$SLUG" "$REPO" -- --quiet 2>&1)" || true
     fi
-    if [[ "$cloned" == no ]]; then
-        GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10" \
-            git clone --quiet "git@github.com:$SLUG.git" "$REPO" >/dev/null 2>&1 && cloned=yes
+    if [[ ! -d "$REPO/.git" ]]; then
+        why="$(git clone --quiet "git@github.com:$SLUG.git" "$REPO" 2>&1 || true)${why:+; gh: $why}"
     fi
-    if [[ "$cloned" == no ]]; then
+    if [[ ! -d "$REPO/.git" ]]; then
         say "$REPO is not cloned and could not be (private repo: needs gh signed in or an SSH key)."
+        [[ -n "$why" ]] && say "  $(tr '\n' ' ' <<<"$why" | cut -c1-300)"
         say "skipped. Clone it, then run chezmoi apply again."
         exit 0
     fi
     say "cloned $REPO"
+elif [[ "$(git -C "$REPO" symbolic-ref --short -q HEAD)" == main && -z "$(git -C "$REPO" status --porcelain 2>/dev/null)" ]]; then
+    # Best effort: offline, or no credentials, leaves the clone where it is.
+    git -C "$REPO" pull --ff-only --quiet >/dev/null 2>&1 || true
 fi
 
 if [[ ! -f "$INSTALLER" ]]; then
@@ -52,19 +66,16 @@ if [[ ! -f "$INSTALLER" ]]; then
     exit 0
 fi
 
-# The installed copy must be what is on main, not work in progress.
-branch="$(git -C "$REPO" symbolic-ref --short -q HEAD || echo detached)"
-if [[ "$branch" != main ]]; then
-    say "$REPO is on '$branch', not main; left the installed client as it is"
-    exit 0
-fi
-
-if ! out="$(python3 "$INSTALLER" 2>&1)"; then
-    say "install.py failed; the profiles are unchanged or backed up beside ~/.aws/config"
-    printf '%s\n' "$out" | sed 's/^/  /'
+out="$(python3 "$INSTALLER" 2>&1)"
+code=$?
+if [[ $code -ne 0 ]]; then
+    # 3: the checkout is off main or has uncommitted client changes; the
+    # installer's own line says which. Anything else is a failure.
+    [[ $code -ne 3 ]] && say "install.py failed (exit $code); the profiles are unchanged or backed up beside ~/.aws/config"
+    printf '%s\n' "$out" | sed 's/^/aws elevation client: /'
     exit 0
 fi
 # Quiet when there was nothing to do, like the other every-apply script.
-if grep -qvE 'up to date$|nothing to change$|^request a grant:' <<<"$out"; then
+if grep -qvE 'up to date$|nothing to change$' <<<"$out"; then
     printf '%s\n' "$out" | sed 's/^/aws elevation client: /'
 fi

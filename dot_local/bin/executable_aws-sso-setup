@@ -76,4 +76,8 @@ Next: sign in with `aws sso login --sso-session admin`. Claude signs in as its
 own user: `aws sso login --sso-session claude --no-browser`, then open the URL
 in a private window as that user. If the permission sets don't exist yet, run
 init/aws-sso/create-permission-sets.sh with the admin profile.
+
+If this added a claude-* profile, run `chezmoi apply` once more: the elevation
+client's installer converts the granted profiles so that a new grant needs no
+new login.
 EOF

@@ -54,3 +54,4 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 Write-Host "Added to ${awsConfig}:"
 $missing | ForEach-Object { Write-Host "  $(($_ -split "`n")[0])" }
 Write-Host 'Next: aws sso login --sso-session claude, then aws sts get-caller-identity --profile claude-dev.'
+Write-Host 'Then run chezmoi apply once more: the elevation client''s installer converts the granted claude-* profiles so that a new grant needs no new login.'

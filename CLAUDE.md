@@ -46,7 +46,8 @@ live as Terraform in the private `infra-security` repo
 repo holds only the CLI profiles in `init/aws-sso/config.tmpl`, one per
 permission set, named `claude-<app>-<access>` after `Claude<App><Access>`.
 After adding a profile, re-run `aws-sso-setup` (or the `.ps1` on Windows) on
-each machine; it appends only the sections `~/.aws/config` lacks.
+each machine; it appends only the sections `~/.aws/config` lacks. Then run
+`chezmoi apply` there, so the installer below converts the new profile.
 
 The grant client (`elevate.py`, `credentials.py`, `install.py`) is in
 `infra-security` too. This repo only calls its installer, from
