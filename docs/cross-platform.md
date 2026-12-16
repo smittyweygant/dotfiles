@@ -72,7 +72,7 @@ bash to run them, and the host does not want what they install.
 | 35-install-iterm-profile | Mac-only | iTerm. |
 | 40-install-claude-config | shared | bash, python3, git. |
 | 41-enable-git-hooks | shared | `git config`. A `.ps1` twin does the same on Windows. |
-| 42-sync-ssh-pubkeys | shared | Skips without `op`. Needs bash 4 (`mapfile`). |
+| 42-sync-ssh-pubkeys | shared | Without `op`, fills stubs from the SSH agent (a forwarded one on a server); skips with neither. Needs bash 4 (`mapfile`). |
 | 46-install-aws-elevation-client | shared | Runs `install.py` from the private `infra-security` clone: copies the grant client and converts the granted AWS profiles. Every apply, idempotent; skips without the clone or off `main`. A `.ps1` twin does the same on Windows. |
 | 44-enable-wsl-ssh-agent | WSL-only | Enables `1password-agent.socket` and linger. Re-runs when a unit changes. |
 | 43-install-claude-code | Linux-only | Native installer. Runs after claude-config so `~/.claude` is already its symlink. |
@@ -101,7 +101,8 @@ chezmoi's default directory survives a `chezmoi init`.
 deploy the WSL bridge only there.
 
 - Mac: `IdentityAgent` is the Group Containers socket.
-- Linux and WSL: `IdentityAgent` is `~/.1password/agent.sock`. Under WSL that
+- Linux and WSL: `IdentityAgent` is `~/.1password/agent.sock`, set only where
+  that socket exists; a headless server uses the forwarded agent. Under WSL that
   socket is `1password-agent.socket`, a systemd user socket that starts
   `wsl-ssh-agent-relay` for each connection. The relay runs Windows'
   `npiperelay.exe` on `\\.\pipe\openssh-ssh-agent`, so approvals come from
