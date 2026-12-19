@@ -19,6 +19,7 @@
 				{ "PackageIdentifier": "Microsoft.Teams" },
 				{ "PackageIdentifier": "Microsoft.VisualStudioCode.Insiders" },
 				{ "PackageIdentifier": "Microsoft.WindowsTerminal" },
+				{ "PackageIdentifier": "OliverBetz.ExifTool" },
 				{ "PackageIdentifier": "Oracle.VirtualBox" },
 				{ "PackageIdentifier": "Python.Python.3.12" },
 				{ "PackageIdentifier": "RedHat.VirtIO" },
